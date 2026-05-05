@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Listings — EstateView</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      * { font-family: 'DM Sans', sans-serif; }
+      h1, h2, .serif { font-family: 'DM Serif Display', serif; }
+      body { background-color: #f5f2ee; min-height: 100vh; }
+
+      .card { background: #fff; border-radius: 16px; overflow: hidden; transition: transform 0.25s ease, box-shadow 0.25s ease; }
+      .card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.10); }
+      .img-wrap { width: 100%; aspect-ratio: 4/3; overflow: hidden; background: #e8e3dc; position: relative; }
+      .img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+      .card:hover .img-wrap img { transform: scale(1.04); }
+      .img-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #b0a898; font-size: 13px; }
+      .price { font-family: 'DM Serif Display', serif; font-size: 22px; color: #1a1a1a; }
+      .badge { background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; }
+
+      .btn-primary { background: #1a1a1a; color: #fff; border-radius: 10px; padding: 12px 28px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: background 0.2s, transform 0.15s; }
+      .btn-primary:hover { background: #333; }
+      .btn-primary:active { transform: scale(0.98); }
+      .btn-outline { background: transparent; border: 1.5px solid #d6d0c8; color: #6b6259; border-radius: 10px; padding: 12px 20px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.15s; text-decoration: none; }
+      .btn-outline:hover { background: #f0ece6; }
+
+      .stat-card { background: #fff; border-radius: 16px; padding: 20px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+      .stat-card .stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #9a9189; margin-bottom: 6px; }
+      .stat-card .stat-value { font-family: 'DM Serif Display', serif; font-size: 28px; color: #1a1a1a; }
+
+      .skeleton { background: linear-gradient(90deg, #ede8e1 25%, #e2ddd6 50%, #ede8e1 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 8px; }
+      @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+      .toast { position: fixed; bottom: 28px; right: 28px; background: #1a1a1a; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 14px; z-index: 999; opacity: 0; transform: translateY(12px); transition: opacity 0.3s, transform 0.3s; }
+      .toast.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <a href="properties.html" class="btn-outline" style="padding: 8px 18px; border-radius: 10px; font-size: 13px;">← Back to Listings</a>
+                <div>
+                    <h1 class="text-2xl text-stone-900 leading-none">EstateView</h1>
+                    <p class="text-xs text-stone-400 mt-0.5 tracking-wide uppercase">My Listings</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button class="btn-outline" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="max-w-6xl mx-auto px-6 mt-8">
+        <div class="grid grid-cols-3 gap-5 mb-8">
+            <div class="stat-card">
+                <p class="stat-label">My Listings</p>
+                <p id="totalCount" class="stat-value">—</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Total Value</p>
+                <p id="totalValue" class="stat-value" style="font-size:22px; color:#2d8a5e;">—</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Showing</p>
+                <p id="showingCount" class="stat-value" style="color:#7c6f5e;">—</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search -->
+    <div class="max-w-6xl mx-auto px-6 mb-6">
+        <input type="text" id="searchInput" placeholder="Search your listings…" oninput="filterListings()"
+            style="background:#fff; border:1.5px solid #ddd8d0; border-radius:10px; padding:10px 14px; font-size:14px; width:260px; outline:none; font-family:'DM Sans',sans-serif;" />
+    </div>
+
+    <!-- Grid -->
+    <main class="max-w-6xl mx-auto px-6 pb-10">
+        <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        <div id="emptyState" class="hidden text-center py-20 text-stone-400">
+            <p class="text-5xl mb-4">🏠</p>
+            <p class="text-lg">You haven't listed any properties yet.</p>
+            <a href="properties.html" class="btn-primary mt-4" style="display:inline-block; margin-top:16px;">Browse & List Properties</a>
+        </div>
+        <div id="loadingState" class="text-center py-20 text-stone-400">
+            <div style="width:24px;height:24px;border:2.5px solid #e8e3dc;border-top-color:#7c6f5e;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;"></div>
+            <p class="text-sm text-stone-500">Loading your listings…</p>
+        </div>
+        <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        let myProperties = [];
+
+        async function fetchMyListings() {
+            const userId = localStorage.getItem('userId');
+            if (!userId) {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('emptyState').classList.remove('hidden');
+                document.getElementById('emptyState').innerHTML = `
+                    <p class="text-5xl mb-4">🔒</p>
+                    <p class="text-lg text-stone-600">Please log in to view your listings.</p>
+                    <a href="login.html" class="btn-primary mt-4" style="display:inline-block; margin-top:16px;">Log In</a>`;
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/property/${userId}`);
+                if (!res.ok) throw new Error('Failed to fetch');
+                myProperties = await res.json();
+                document.getElementById('loadingState').classList.add('hidden');
+                updateStats();
+                renderGrid(myProperties);
+            } catch (e) {
+                document.getElementById('loadingState').innerHTML =
+                    `<p class="text-sm" style="color:#c0392b;text-align:center;padding:60px 20px;">Failed to load your listings. Is the server running?</p>`;
+            }
+        }
+
+        function renderGrid(list) {
+            const grid = document.getElementById('grid');
+            const empty = document.getElementById('emptyState');
+
+            if (!list.length) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                document.getElementById('showingCount').textContent = 0;
+                return;
+            }
+
+            empty.classList.add('hidden');
+            document.getElementById('showingCount').textContent = list.length;
+
+            grid.innerHTML = list.map(p => {
+                const imgSrc = p.imagePath ? `${API_BASE}/property-images/${p.imagePath}` : null;
+                const formatted = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(p.value);
+                return `
+                <div class="card" onclick="viewProperty(${p.propertyId})" style="cursor:pointer;">
+                    <div class="img-wrap">
+                        ${imgSrc
+                          ? `<img src="${imgSrc}" alt="Property image" onerror="this.parentElement.innerHTML='<div class=\\'img-placeholder\\'>No image</div>'" />`
+                          : `<div class="img-placeholder">No image</div>`}
+                        <div class="absolute top-3 left-3">
+                            <span class="badge">Property #${p.propertyId}</span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex flex-col gap-2">
+                        <p class="price">${formatted}</p>
+                        ${p.details ? `<p class="text-sm font-medium text-stone-700">${p.details}</p>` : ''}
+                        ${p.description ? `<p class="text-sm text-stone-500 leading-relaxed" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${p.description}</p>` : ''}
+                        <div class="flex flex-wrap gap-3 mt-1 pt-3 border-t border-stone-100 text-xs text-stone-400">
+                            ${p.Location ? `<span>📍 ${p.Location}</span>` : ''}
+                            ${p.contactNumber ? `<span>📞 ${p.contactNumber}</span>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function filterListings() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = myProperties.filter(p =>
+                (p.description || '').toLowerCase().includes(q) ||
+                (p.details || '').toLowerCase().includes(q) ||
+                (p.Location || '').toLowerCase().includes(q)
+            );
+            renderGrid(filtered);
+        }
+
+        function updateStats() {
+            document.getElementById('totalCount').textContent = myProperties.length;
+            const total = myProperties.reduce((s, p) => s + (p.value || 0), 0);
+            document.getElementById('totalValue').textContent = new Intl.NumberFormat('en-LK', { style: 'currency', currency: 'LKR', maximumFractionDigits: 0 }).format(total);
+            document.getElementById('showingCount').textContent = myProperties.length;
+        }
+
+        function viewProperty(propertyId) {
+            const property = myProperties.find(p => p.propertyId === propertyId);
+            if (property) {
+                localStorage.setItem('selectedProperty', JSON.stringify(property));
+                window.location.href = 'property.html';
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function logout() {
+            localStorage.clear();
+            sessionStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        fetchMyListings();
+    </script>
+</body>
+</html>
